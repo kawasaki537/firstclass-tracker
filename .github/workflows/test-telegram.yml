@@ -1,6 +1,6 @@
 name: Telegram Test Message
 
-"on":
+on:
   push:
     paths:
       - ".github/workflows/test-telegram.yml"
@@ -22,9 +22,7 @@ jobs:
           python - <<'PY'
           import os
           import sys
-          import json
-          import urllib.request
-          import urllib.error
+          import requests
 
           token = os.getenv("BOT_TOKEN", "").strip()
           chat_id = os.getenv("CHAT_ID", "").strip()
@@ -43,27 +41,25 @@ jobs:
 https://booking.china-airlines.com/booking/Index?country=tw&locale=zh&cc=ib
 
 ⚠️ 這是測試通知，並非已找到或確認的實際票價。"""
-          payload = json.dumps({
-              "chat_id": chat_id,
-              "text": message,
-              "disable_web_page_preview": True
-          }).encode("utf-8")
-          request = urllib.request.Request(
+          response = requests.post(
               f"https://api.telegram.org/bot{token}/sendMessage",
-              data=payload,
-              headers={"Content-Type": "application/json"},
-              method="POST",
+              json={
+                  "chat_id": chat_id,
+                  "text": message,
+                  "disable_web_page_preview": True,
+              },
+              timeout=20,
           )
+          print("Telegram HTTP status:", response.status_code)
           try:
-              with urllib.request.urlopen(request, timeout=20) as response:
-                  result = json.loads(response.read().decode("utf-8"))
-          except urllib.error.HTTPError as exc:
-              print("Telegram HTTP error:", exc.code, exc.read().decode("utf-8", errors="replace"))
+              payload = response.json()
+          except ValueError:
+              print("Telegram returned a non-JSON response.")
               sys.exit(1)
 
-          if not result.get("ok"):
-              print("Telegram API rejected message:", result)
+          if not response.ok or not payload.get("ok"):
+              print("Telegram send failed:", payload)
               sys.exit(1)
 
-          print("Telegram accepted message. message_id:", result["result"]["message_id"])
+          print("Telegram accepted test message. message_id:", payload["result"]["message_id"])
           PY
