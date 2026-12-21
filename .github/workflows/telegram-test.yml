@@ -1,6 +1,6 @@
 name: Telegram Test Notification
 
-on:
+"on":
   push:
     paths:
       - ".github/workflows/telegram-test.yml"
