@@ -43,7 +43,7 @@ class TextExtractor(HTMLParser):
 
     def handle_data(self, data):
         if not self.skip_depth:
-            text = re.sub(r"\\s+", " ", data).strip()
+            text = re.sub(r"\s+", " ", data).strip()
             if text:
                 self.parts.append(text)
 
@@ -97,7 +97,7 @@ def main():
             unique = []
             seen = set()
             for item in parts:
-                item = re.sub(r"\\s+", " ", item).strip()
+                item = re.sub(r"\s+", " ", item).strip()
                 if len(item) < 3 or item in seen:
                     continue
                 seen.add(item)
