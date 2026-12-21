@@ -1,6 +1,10 @@
 name: China Airlines Promo Telegram Digest
 
 on:
+  push:
+    paths:
+      - "china_airlines_promo_digest.py"
+      - ".github/workflows/china-airlines-promo.yml"
   schedule:
     # 2026-12-23 14:00 Asia/Taipei (06:00 UTC)
     - cron: "0 6 23 12 *"
@@ -24,6 +28,9 @@ jobs:
 
       - name: Install dependency
         run: python -m pip install --upgrade requests
+
+      - name: Validate script syntax
+        run: python -m py_compile china_airlines_promo_digest.py
 
       - name: Fetch China Airlines official promotions and notify Telegram
         env:
