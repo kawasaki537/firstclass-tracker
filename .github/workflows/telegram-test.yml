@@ -11,17 +11,30 @@ permissions:
 
 jobs:
   send-test:
+    name: Send Telegram test message
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Send Telegram test message
+      - name: Validate Telegram secrets and send test
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
+        shell: bash
         run: |
+          set -euo pipefail
+          if [[ -z "${BOT_TOKEN:-}" ]]; then
+            echo "::error::BOT_TOKEN secret is missing or empty"
+            exit 1
+          fi
+          if [[ -z "${CHAT_ID:-}" ]]; then
+            echo "::error::CHAT_ID secret is missing or empty"
+            exit 1
+          fi
           python - <<'PY'
+          import json
           import os
-          import requests
+          import urllib.request
+          import urllib.error
 
           token = os.environ["BOT_TOKEN"]
           chat_id = os.environ["CHAT_ID"]
@@ -36,14 +49,24 @@ jobs:
 https://booking.china-airlines.com/booking/Index?country=tw&locale=zh&cc=ib
 
 ⚠️ 這是測試通知，並非已找到或確認的實際票價。"""
-          response = requests.post(
+          payload = json.dumps({
+              "chat_id": chat_id,
+              "text": message,
+              "disable_web_page_preview": True
+          }).encode("utf-8")
+          request = urllib.request.Request(
               f"https://api.telegram.org/bot{token}/sendMessage",
-              json={"chat_id": chat_id, "text": message, "disable_web_page_preview": True},
-              timeout=20,
+              data=payload,
+              headers={"Content-Type": "application/json"},
+              method="POST",
           )
-          response.raise_for_status()
-          data = response.json()
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  data = json.loads(response.read().decode("utf-8"))
+          except urllib.error.HTTPError as exc:
+              detail = exc.read().decode("utf-8", errors="replace")
+              raise SystemExit(f"Telegram HTTP {exc.code}: {detail}")
           if not data.get("ok"):
-              raise RuntimeError(data)
-          print("Telegram test message sent.")
+              raise SystemExit(f"Telegram API rejected message: {data}")
+          print("Telegram accepted test message. message_id=" + str(data["result"]["message_id"]))
           PY
