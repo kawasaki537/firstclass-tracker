@@ -1,0 +1,49 @@
+name: Telegram Test Notification
+
+on:
+  push:
+    paths:
+      - ".github/workflows/telegram-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send Telegram test message
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import os
+          import requests
+
+          token = os.environ["BOT_TOKEN"]
+          chat_id = os.environ["CHAT_ID"]
+          message = """🦞 龍蝦 AI｜Telegram 測試通知
+
+🇭🇰 台北 ⇄ 香港｜華航 CI
+去程：12/24 晚上或 12/25 早上
+回程：12/26 晚上
+去程優惠目標：NT$527（單程含稅）
+
+🔗 華航官方訂票入口：
+https://booking.china-airlines.com/booking/Index?country=tw&locale=zh&cc=ib
+
+⚠️ 這是測試通知，並非已找到或確認的實際票價。"""
+          response = requests.post(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              json={"chat_id": chat_id, "text": message, "disable_web_page_preview": True},
+              timeout=20,
+          )
+          response.raise_for_status()
+          data = response.json()
+          if not data.get("ok"):
+              raise RuntimeError(data)
+          print("Telegram test message sent.")
+          PY
