@@ -1,9 +1,6 @@
 name: Telegram Test Message
 
-on:
-  push:
-    paths:
-      - ".github/workflows/test-telegram.yml"
+"on":
   workflow_dispatch:
 
 permissions:
@@ -30,36 +27,16 @@ jobs:
               print("Missing GitHub Actions secrets BOT_TOKEN or CHAT_ID.")
               sys.exit(1)
 
-          message = """🦞 龍蝦 AI｜Telegram 測試通知
-
-🇭🇰 台北 ⇄ 香港｜華航 CI
-去程：12/24 晚上或 12/25 早上
-回程：12/26 晚上
-去程優惠目標：NT$527（單程含稅）
-
-🔗 華航官方訂票入口：
-https://booking.china-airlines.com/booking/Index?country=tw&locale=zh&cc=ib
-
-⚠️ 這是測試通知，並非已找到或確認的實際票價。"""
+          message = """Lobster AI Telegram test. Hong Kong trip: Taipei to Hong Kong on Dec 24 evening or Dec 25 morning; return Dec 26 evening. China Airlines promo target NT$527 one-way. This is a test, not a verified fare."""
           response = requests.post(
               f"https://api.telegram.org/bot{token}/sendMessage",
-              json={
-                  "chat_id": chat_id,
-                  "text": message,
-                  "disable_web_page_preview": True,
-              },
+              json={"chat_id": chat_id, "text": message, "disable_web_page_preview": True},
               timeout=20,
           )
           print("Telegram HTTP status:", response.status_code)
-          try:
-              payload = response.json()
-          except ValueError:
-              print("Telegram returned a non-JSON response.")
-              sys.exit(1)
-
+          payload = response.json()
           if not response.ok or not payload.get("ok"):
               print("Telegram send failed:", payload)
               sys.exit(1)
-
-          print("Telegram accepted test message. message_id:", payload["result"]["message_id"])
+          print("Telegram accepted message_id:", payload["result"]["message_id"])
           PY
